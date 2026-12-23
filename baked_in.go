@@ -377,6 +377,18 @@ func isUnique(fl FieldLevel) bool {
 	field := fl.Field()
 	param := fl.Param()
 
+	if k := field.Kind(); param == "" && (k == reflect.Slice || k == reflect.Array) && field.Type().Elem().Kind() == reflect.String {
+		seen := make(map[string]bool) // not presized, so an early duplicate in a huge list stays cheap
+		for i := range field.Len() {
+			s := field.Index(i).String()
+			if seen[s] {
+				return false
+			}
+			seen[s] = true
+		}
+		return true
+	}
+
 	// A named type keeps nil distinct from legitimate struct{} values.
 	type uniqueNilKey struct{}
 	nilKey := uniqueNilKey{}

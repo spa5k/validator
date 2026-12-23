@@ -11828,6 +11828,23 @@ func TestUniqueValidation(t *testing.T) {
 	})
 }
 
+func TestUniqueStrings(t *testing.T) {
+	type name string
+	type private struct {
+		names [2]name `validate:"unique"`
+	}
+	validate := New(WithPrivateFieldValidation())
+
+	for _, valid := range []interface{}{[]string(nil), []string{"", "a", "A", "\xff", "\xfe"}, [2]name{"a", "b"}, []interface{}{"a", name("a")}} {
+		Equal(t, validate.Var(valid, "unique"), nil)
+	}
+	for _, invalid := range []interface{}{[]string{"", ""}, []name{"a", "b", "a"}, [2]string{"a", "a"}, []interface{}{"a", "a"}} {
+		AssertError(t, validate.Var(invalid, "unique"), "", "", "", "", "unique")
+	}
+	Equal(t, validate.Struct(private{names: [2]name{"a", "b"}}), nil)
+	AssertError(t, validate.Struct(private{names: [2]name{"a", "a"}}), "private.names", "private.names", "names", "names", "unique")
+}
+
 func TestUniqueValidationStructSlice(t *testing.T) {
 	testStructs := []struct {
 		A string
